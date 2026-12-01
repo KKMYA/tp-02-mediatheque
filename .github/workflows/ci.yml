@@ -1,11 +1,11 @@
 name: CI
 
-# CI uniquement au push sur la branche main et pour les PR vers main.
+# CI sur chaque branche, ainsi que sur les PR vers main.
 on:
   push:
-    branches: [main]
   pull_request:
     branches: [main]
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -18,8 +18,8 @@ jobs:
         os: [ubuntu-latest, windows-latest]
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-java@v6
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '21'
@@ -51,8 +51,8 @@ jobs:
       # Base jetable, détruite à la fin du job : un secret n'apporterait rien ici.
       MEDIATHEQUE_DB_PASSWORD: mediatheque-ci
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-java@v6
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '21'
@@ -63,7 +63,7 @@ jobs:
   securite:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@v4
       - name: Analyse des dépendances (Trivy)
         # Action tierce épinglée par SHA de commit (tag v0.36.0)
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25
@@ -79,8 +79,8 @@ jobs:
     needs: tests-unitaires
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-java@v6
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '21'
@@ -90,7 +90,7 @@ jobs:
         run: ./mvnw -B test-compile org.pitest:pitest-maven:mutationCoverage
       - name: Télécharger le rapport PIT
         if: always()
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@v4
         with:
           name: rapport-mutation-pit
           path: target/pit-reports/
