@@ -250,6 +250,78 @@ class ServiceReservationTest {
         assertEquals(StatutReservation.DISPONIBLE, reservation.statut());
     }
 
+    @Test
+    void duDocument_ne_retourne_que_les_reservations_du_document_demande() {
+        Document autreLivre = livre("L-0999");
+        emprunterLeLivrePour(adulte, livre);
+        emprunterLeLivrePour(adulte, autreLivre);
+
+        Reservation reservationLivre = service.reserver(adulte, livre);
+        Reservation reservationAutreLivre = service.reserver(adulte, autreLivre);
+
+        assertEquals(List.of(reservationLivre), reservationRepository.duDocument(livre.code()));
+        assertEquals(List.of(reservationAutreLivre), reservationRepository.duDocument(autreLivre.code()));
+    }
+
+    @Test
+    void une_reservation_sur_un_autre_document_ne_declenche_pas_le_doublon() {
+        emprunterLeLivrePour(adulte);
+        service.reserver(adulte, livre);
+
+        Document autreLivre = livre("L-0301");
+        emprunterLeLivrePour(adulte, autreLivre);
+
+        Reservation autreReservation = service.reserver(adulte, autreLivre);
+
+        assertEquals(autreLivre, autreReservation.document());
+    }
+
+    @Test
+    void une_reservation_expiree_ne_declenche_pas_le_doublon() {
+        emprunterLeLivrePour(adulte);
+        Reservation reservationExpiree = service.reserver(adulte, livre);
+        reservationExpiree.expirer();
+
+        Reservation nouvelleReservation = service.reserver(adulte, livre);
+
+        assertEquals(adulte, nouvelleReservation.adherent());
+        assertEquals(StatutReservation.EN_ATTENTE, nouvelleReservation.statut());
+    }
+
+    @Test
+    void les_reservations_expirees_ne_sont_pas_comptees_dans_le_quota() {
+        emprunterLeLivrePour(adulte);
+        Reservation expiree = service.reserver(adulte, livre);
+        expiree.expirer();
+
+        Document deuxiemeLivre = livre("L-0302");
+        emprunterLeLivrePour(adulte, deuxiemeLivre);
+        service.reserver(adulte, deuxiemeLivre);
+
+        Document troisiemeLivre = livre("L-0303");
+        emprunterLeLivrePour(adulte, troisiemeLivre);
+
+        Reservation troisieme = service.reserver(adulte, troisiemeLivre);
+        assertEquals(StatutReservation.EN_ATTENTE, troisieme.statut());
+    }
+
+    @Test
+    void documentRendu_ignore_une_reservation_disponible_pour_choisir_l_attente_suivante() {
+        emprunterLeLivrePour(adulte);
+        Adherent disponible = new Adherent("A-0051", "M. Petit", Categorie.ADULTE);
+        Adherent enAttente = new Adherent("A-0062", "Mme Leroy", Categorie.ADULTE);
+
+        Reservation dejaDisponible = service.reserver(disponible, livre);
+        dejaDisponible.mettreADisposition(LocalDate.of(2026, 11, 28));
+        service.reserver(enAttente, livre);
+
+        Optional<Reservation> miseADisposition = service.documentRendu(livre);
+
+        assertTrue(miseADisposition.isPresent());
+        assertEquals(enAttente, miseADisposition.orElseThrow().adherent());
+        assertEquals(StatutReservation.DISPONIBLE, miseADisposition.orElseThrow().statut());
+    }
+
     private Reservation reserverPuisMettreADisposition(Adherent adherent, Document document) {
         emprunterLeLivrePour(adherent, document);
         return service.reserver(adherent, document);
