@@ -1,6 +1,6 @@
 name: CI
 
-# CI sur chaque branche, ainsi que sur les PR vers main.
+# CI sur chaque branche, ainsi que sur les PR vers main
 on:
   push:
   pull_request:
