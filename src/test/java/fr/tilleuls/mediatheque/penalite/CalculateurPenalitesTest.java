@@ -105,4 +105,16 @@ class CalculateurPenalitesTest {
         assertEquals(new BigDecimal("5.00"),
                 calculateur.calculer(empruntDe(TypeDocument.DVD), RETOUR_PREVU.plusDays(60)));
     }
+
+    @Test
+    void a_la_tolerance_exacte_aucun_tarif_n_est_consulte() {
+        GrilleTarifaire grilleSansDVD = new GrilleTarifaire(
+                Map.of(TypeDocument.LIVRE, new BigDecimal("0.20")),
+                new BigDecimal("5.00"),
+                3);
+        CalculateurPenalites calculateurSansDVD = new CalculateurPenalites(grilleSansDVD);
+
+        assertEquals(new BigDecimal("0.00"),
+                calculateurSansDVD.calculer(empruntDe(TypeDocument.DVD), RETOUR_PREVU.plusDays(3)));
+    }
 }
