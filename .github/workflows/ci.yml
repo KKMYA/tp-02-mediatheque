@@ -1,5 +1,6 @@
 name: CI
 
+# CI uniquement au push sur la branche main et pour les PR vers main.
 on:
   push:
     branches: [main]
